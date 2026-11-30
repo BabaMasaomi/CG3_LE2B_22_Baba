@@ -326,7 +326,8 @@ namespace Engine {
 			// 生成中心の周囲で、X・Yを独立に抽選する
 			particle.transform.translate.x += positionDist(randomEngine_);
 			particle.transform.translate.y += positionDist(randomEngine_);
-			// Z位置はbaseTransformの値を維持する
+			// Z位置はbaseTransformの値を維持する(立体的に放出させる場合、Z軸についても計算すること)
+			//particle.transform.translate.z += positionDist(randomEngine_);
 
 			// 方向と速さを独立に抽選する
 			const float angle = angleDist(randomEngine_);
