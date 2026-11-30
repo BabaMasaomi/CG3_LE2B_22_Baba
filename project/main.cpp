@@ -13,6 +13,7 @@
 #include "ParticlePSO.h"
 #include "Model.h"
 #include "ParticleSystem.h"
+#include "Audio.h"
 // オブジェクト描画用
 #include <memory>
 #include <vector>
@@ -162,6 +163,31 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 	// 起動時にも一度生成する
 	emitParticles();
 
+	/*-------------------- 音声の初期化 --------------------*/
+	// Audioの初期化
+	Audio audio;
+	audio.Initialize();
+
+	// 音声を管理する構造体
+	struct SoundEntry {
+		std::string displayName;
+		std::string filePath;
+		SoundData soundData;
+	};
+
+	// 音声読み込み
+	std::vector<SoundEntry> soundEntries = {
+		{ "Fanfare", "resources/Audio/fanfare.wav",{} },
+		{ "Mokugyo", "resources/Audio/mokugyo.wav",{} },
+		{ "Start", "resources/Audio/start.wav",{} },
+		{ "Play", "resources/Audio/play.mp3",{} },
+	};
+
+	// 音声ファイルを最初に一度だけ読み込む
+	for (SoundEntry& entry : soundEntries) {
+		entry.soundData = audio.AudioLoadFile(entry.filePath.c_str());
+	}
+
 	// ゲームループ前の時刻を記録
 	auto previousTime = std::chrono::steady_clock::now();
 
@@ -190,6 +216,9 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 		const float deltaTime = std::chrono::duration<float>(now - previousTime).count();
 		// 次回ループで直前の時間として使用
 		previousTime = now;
+
+		// 音声の更新
+		audio.Update();
 
 		/*-------------------- 描画処理 --------------------*/
 		dxCommon.PreDraw();		// 描画前の処理
@@ -291,6 +320,50 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 			}
 			if (ImGui::DragFloat("Intensity", &intensity, 0.01f, 0.0f, 10.0f)) {		// 輝度を変更
 				directionalLight.SetIntensity(intensity);
+			}
+		}
+
+		ImGui::Separator();
+		if (ImGui::CollapsingHeader("Audio")) {
+			if (soundEntries.empty()) {
+				// 音声が無ければ操作項目を非表示に
+				ImGui::Text("No sound data");
+
+			} else {
+				if (ImGui::BeginCombo("Sound Type", soundEntries[selectedSoundIndex].displayName.c_str())) {
+					// 再生する音声を選択
+					for (int i = 0; i < static_cast<int>(soundEntries.size()); ++i) {
+						const bool isSelected = selectedSoundIndex == i;
+						// 選択肢を表示
+						if (ImGui::Selectable(soundEntries[i].displayName.c_str(), isSelected)) {
+							selectedSoundIndex = i;
+						}
+						// 選んだ選択肢をデフォルトフォーカスにする
+						if (isSelected) {
+							ImGui::SetItemDefaultFocus();
+						}
+					}
+
+					ImGui::EndCombo();
+				}
+
+				// Soundの再生
+				if (ImGui::Button("Play Sound")) {
+					audio.AudioPlayWave(soundEntries[selectedSoundIndex].soundData);
+				}
+
+				// 音声の重なりが許可されているか
+				bool allowOverlap = audio.GetAllowOverlap();
+				// 音声の重なりの許可を切り替える
+				ImGui::SameLine();
+				if (ImGui::Checkbox("Allow Sound Overlap", &allowOverlap)) {
+					audio.SetAllowOverlap(allowOverlap);
+				}
+
+				// 再生を即座に停止
+				if (ImGui::Button("Stop Sounds")) {
+					audio.StopAllSounds();
+				}
 			}
 		}
 

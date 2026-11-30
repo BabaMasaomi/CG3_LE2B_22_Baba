@@ -1,13 +1,26 @@
 #include "Audio.h"
+#include "Function.h"
 #include <algorithm>
 #include <cassert>
 #include <cstring>
+#include <mfapi.h>
+#include <mfidl.h>
+#include <mfreadwrite.h>
+
+// ライブラリリンク
+#pragma comment(lib,"mfplat.lib")
+#pragma comment(lib,"Mfreadwrite.lib")
+#pragma comment(lib,"mfuuid.lib")
 
 namespace Engine {
 
 	/*-------------------- 初期化 --------------------*/
 	void Audio::Initialize() {
 		HRESULT result;
+
+		// Windows Media Foundationの 初期化
+		result = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
+		assert(SUCCEEDED(result));
 
 		// XAudioのインスタンスを生成
 		result = XAudio2Create(xAudio2_.GetAddressOf(), 0, XAUDIO2_DEFAULT_PROCESSOR);
@@ -19,86 +32,80 @@ namespace Engine {
 	}
 
 	/*-------------------- 音声データの読み込み --------------------*/
-	SoundData Audio::AudioLoadWave(const char* filename) {
-		// WAVファイルをバイナリモードで開く
-		std::ifstream file(filename, std::ios_base::binary);
-		assert(file.is_open());
+	SoundData Audio::AudioLoadFile(const std::string& filename) {
+		// ワイド文字列に変換
+		std::wstring filePathW = ConvertString(filename);
+		HRESULT result;
 
-		// RIFFヘッダーを読み込む
-		RiffHeader riff{};
-		file.read(reinterpret_cast<char*>(&riff), sizeof(RiffHeader));
-		assert(file.good());
+		// SourceReader作成
+		Microsoft::WRL::ComPtr<IMFSourceReader> pReader;
+		result = MFCreateSourceReaderFromURL(filePathW.c_str(), nullptr, &pReader);
+		assert(SUCCEEDED(result));
 
-		// RIFF形式か確認
-		if (std::strncmp(riff.chunk.id, "RIFF", 4) != 0) {
-			assert(false);
+		// PCM形式にフォーマット指定する
+		Microsoft::WRL::ComPtr<IMFMediaType> pPCMType;
+		MFCreateMediaType(&pPCMType);
+		pPCMType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio);
+		pPCMType->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_PCM);
+		result = pReader->SetCurrentMediaType((DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM, nullptr, pPCMType.Get());
+		assert(SUCCEEDED(result));
+
+		// 実際にセットされたメディアタイプを取得する
+		Microsoft::WRL::ComPtr<IMFMediaType>pOutType;
+		pReader->GetCurrentMediaType((DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM, &pOutType);
+
+		// WAVフォーマットを取得する
+		WAVEFORMATEX* waveFormat = nullptr;
+		UINT32 formatSize = 0;
+		result = MFCreateWaveFormatExFromMFMediaType(pOutType.Get(), &waveFormat, &formatSize);
+		assert(SUCCEEDED(result));
+
+		// コンテナに格納する音声データ
+		SoundData soundData = {};
+
+		// 元のWAVEFORMATEXだけで安全に保持できるPCMに限定する
+		if (formatSize < sizeof(WAVEFORMATEX) ||
+			waveFormat->wFormatTag != WAVE_FORMAT_PCM ||
+			waveFormat->cbSize != 0 ||
+			waveFormat->nChannels == 0 ||
+			waveFormat->nChannels > 2 ||
+			waveFormat->nBlockAlign == 0) {
+
+			CoTaskMemFree(waveFormat);
+			return {};
 		}
 
-		// WAVE形式か確認
-		if (std::strncmp(riff.type, "WAVE", 4) != 0) {
-			assert(false);
-		}
+		soundData.wfex = *waveFormat;
 
-		// サウンドデータ
-		SoundData soundData{};
-		// チャンクが見つかったか
-		bool foundFormat = false;
-		bool foundData = false;
+		// 生成したWaveフォーマットを解放
+		CoTaskMemFree(waveFormat);
 
-		// fmtチャンクとdataチャンクが見つかるまで調べる
-		while (file && (!foundFormat || !foundData)) {
-			ChunkHeader chunk{};
+		// PCMデータのバッファを構築
+		while (true) {
+			Microsoft::WRL::ComPtr<IMFSample> pSample;
+			DWORD streamIndex = 0, flags = 0;
+			LONGLONG llTimeStamp = 0;
+			// サンプルを読み込む
+			result = pReader->ReadSample(MF_SOURCE_READER_FIRST_AUDIO_STREAM, 0, &streamIndex, &flags, &llTimeStamp, &pSample);
+			assert(SUCCEEDED(result));
 
-			// チャンクヘッダーを読み込む
-			file.read(reinterpret_cast<char*>(&chunk), sizeof(ChunkHeader));
-			if (!file) {
-				break;
-			}
+			// ストリームの末尾に達したら抜ける
+			if (flags & MF_SOURCE_READERF_ENDOFSTREAM)break;
 
-			// fmtチャンク
-			if (std::strncmp(chunk.id, "fmt ", 4) == 0) {
-				// 現在のSoundDataはWAVEFORMATEXまでを保存する設計
-				assert(chunk.size <= sizeof(WAVEFORMATEX));
+			if (pSample) {
+				Microsoft::WRL::ComPtr<IMFMediaBuffer>pBuffer;
+				// サンプルに含まれるサウンドデータのバッファを人繋ぎにして取得
+				pSample->ConvertToContiguousBuffer(&pBuffer);
 
-				// 念のためゼロクリア
-				soundData.wfex = {};
-
-				// フォーマットを読み込む
-				file.read(reinterpret_cast<char*>(&soundData.wfex), chunk.size);
-				assert(file.good());
-
-				foundFormat = true;
-
-			} else if (std::strncmp(chunk.id, "data", 4) == 0) {
-				// dataチャンク
-				// 波形データ用バッファを確保
-				soundData.buffer.resize(static_cast<size_t>(chunk.size));
-				// 波形データを読み込む
-				file.read(reinterpret_cast<char*>(soundData.buffer.data()), chunk.size);
-				assert(file.good());
-
-				foundData = true;
-
-			} else {
-				// LIST、JUNK、factなど、使用しないチャンク
-				// チャンク本体を読み飛ばす
-				file.seekg(static_cast<std::streamoff>(chunk.size), std::ios_base::cur);
-			}
-
-			// RIFFチャンクは偶数バイト境界に配置される
-			// サイズが奇数ならパディング1バイトを読み飛ばす
-			if ((chunk.size & 1) != 0) {
-				file.seekg(1, std::ios_base::cur);
+				BYTE* pData = nullptr;	// データ読み取り用ポインタ
+				DWORD maxLength = 0, currentLength = 0;
+				// バッファ読み込み様にロック
+				pBuffer->Lock(&pData, &maxLength, &currentLength);
+				// バッファの末尾にデータを追加
+				soundData.buffer.insert(soundData.buffer.end(), pData, pData + currentLength);
+				pBuffer->Unlock();
 			}
 		}
-
-		// 必要なチャンクが見つかったか確認
-		assert(foundFormat);
-		assert(foundData);
-		assert(!soundData.buffer.empty());
-
-		file.close();
-
 		return soundData;
 	}
 
@@ -219,5 +226,10 @@ namespace Engine {
 		}
 		// リセットする
 		xAudio2_.Reset();
+
+		if (mfInitialized_) {
+			MFShutdown();
+			mfInitialized_ = false;
+		}
 	}
 }

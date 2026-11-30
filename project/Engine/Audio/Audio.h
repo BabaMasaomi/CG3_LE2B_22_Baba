@@ -3,6 +3,7 @@
 #include <fstream>
 #include <wrl.h>
 #include <vector>
+#include <string>
 
 #pragma comment(lib,"xaudio2.lib")
 
@@ -41,14 +42,14 @@ namespace Engine {
 		/// <summary>
 		/// サウンドの初期化
 		/// </summary>
-		void Initialize();
+		void Initialize();		
 
 		/// <summary>
-		/// WAVEファイルのロード
+		/// 音声ファイルの読み込み
 		/// </summary>
-		/// <param name="filename">ファイル名</param>
-		/// <returns>ロードしたサウンドデータ</returns>
-		SoundData AudioLoadWave(const char* filename);
+		/// <param name="filename">音声ファイル名</param>
+		/// <returns>読み込んだ音声データ</returns>
+		SoundData AudioLoadFile(const std::string& filename);
 
 		/// <summary>
 		/// WAVEファイルの再生
@@ -89,6 +90,9 @@ namespace Engine {
 		IXAudio2MasteringVoice* masterVoice_ = nullptr;
 		// 再生中のSourceVoice
 		std::vector<IXAudio2SourceVoice*> sourceVoices_;
+
+		// MFの終了時の判定用
+		bool mfInitialized_ = false;
 
 		// true：複数音声の同時再生を許可
 		// false：新しい音を鳴らす前に既存の音を停止
