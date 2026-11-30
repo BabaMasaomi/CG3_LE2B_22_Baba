@@ -1,8 +1,6 @@
 #include "Audio.h"
 #include "Function.h"
-#include <algorithm>
 #include <cassert>
-#include <cstring>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
