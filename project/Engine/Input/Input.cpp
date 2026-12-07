@@ -5,7 +5,10 @@
 namespace Engine {
 
 	/*-------------------- 初期化 --------------------*/
-	void Input::Initialize(HINSTANCE hInstance, HWND hwnd) {
+	void Input::Initialize( HWND hwnd) {
+		// インスタンスハンドルを取得
+		HINSTANCE hInstance = GetModuleHandle(nullptr);
+
 		// DirectInputオブジェクトの生成
 		HRESULT result = DirectInput8Create(
 			hInstance, DIRECTINPUT_VERSION, IID_IDirectInput8,

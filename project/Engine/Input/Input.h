@@ -16,9 +16,8 @@ namespace Engine {
 		/// <summary>
 		/// Inputの初期化
 		/// </summary>
-		/// <param name="hInstance">インスタンスハンドル</param>
 		/// <param name="hwnd">ウィンドウハンドル</param>
-		void Initialize(HINSTANCE hInstance, HWND hwnd);
+		void Initialize(HWND hwnd);
 		/// <summary>
 		/// Inputの更新
 		/// </summary>
