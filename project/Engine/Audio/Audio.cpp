@@ -20,6 +20,9 @@ namespace Engine {
 		result = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
 		assert(SUCCEEDED(result));
 
+		// Media Foundationの初期化成功を記録
+		mfInitialized_ = true;
+
 		// XAudioのインスタンスを生成
 		result = XAudio2Create(xAudio2_.GetAddressOf(), 0, XAUDIO2_DEFAULT_PROCESSOR);
 		assert(SUCCEEDED(result));
@@ -58,22 +61,32 @@ namespace Engine {
 		result = MFCreateWaveFormatExFromMFMediaType(pOutType.Get(), &waveFormat, &formatSize);
 		assert(SUCCEEDED(result));
 
+		// 失敗時はポインタを参照しない
+		if (FAILED(result) || waveFormat == nullptr) {
+			CoTaskMemFree(waveFormat);
+			return {};
+		}
+
 		// コンテナに格納する音声データ
 		SoundData soundData = {};
 
 		// 元のWAVEFORMATEXだけで安全に保持できるPCMに限定する
 		if (formatSize < sizeof(WAVEFORMATEX) ||
 			waveFormat->wFormatTag != WAVE_FORMAT_PCM ||
-			waveFormat->cbSize != 0 ||
 			waveFormat->nChannels == 0 ||
 			waveFormat->nChannels > 2 ||
+			waveFormat->nSamplesPerSec == 0 ||
 			waveFormat->nBlockAlign == 0) {
 
 			CoTaskMemFree(waveFormat);
 			return {};
 		}
 
+		// 基本情報をコピー
 		soundData.wfex = *waveFormat;
+
+		// 通常PCMでは追加情報を使用しない
+		soundData.wfex.cbSize = 0;
 
 		// 生成したWaveフォーマットを解放
 		CoTaskMemFree(waveFormat);
