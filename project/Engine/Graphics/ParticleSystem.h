@@ -36,7 +36,6 @@ namespace Engine {
 	};
 
 	// エミッター
-	// パーティクルの発生源
 	struct Emitter {
 		Transform transform{
 			{ 0.2f, 0.2f, 0.2f },
@@ -47,6 +46,12 @@ namespace Engine {
 		uint32_t count = 20;		// 1回の発生数
 		float frequency = 0.5f;		// 発生間隔（秒）
 		float frequencyTime = 0.0f;	// 発生用の経過時間
+	};
+
+	// パーティクルに加速度を与えるフィールド
+	struct AccelerationField {
+		Vector3 acceleration{}; // 加速度
+		AABB area{};            // 効果範囲
 	};
 
 	class ParticleSystem {
@@ -110,8 +115,9 @@ namespace Engine {
 		LightingMode GetLightingMode() const { return lightingMode_; }
 		uint32_t GetParticleCount() const { return static_cast<uint32_t>(particles_.size()); }
 		const Emitter& GetEmitter() const { return emitter_; }
-
 		bool IsAutoEmit() const { return isAutoEmit_; }
+		const AccelerationField& GetAccelerationField() const { return accelerationField_; }
+		bool IsFieldEnabled() const { return isFieldEnabled_; }
 
 		// セッター
 		void SetScale(Vector3 scale) { scale_ = scale; }
@@ -123,11 +129,13 @@ namespace Engine {
 		void SetBillboardEnabled(bool enabled) { isBillboardEnabled_ = enabled; }
 		void SetEmitter(const Emitter& emitter) { emitter_ = emitter; }
 		void SetAutoEmit(bool enable) { isAutoEmit_ = enable; }
+		void SetAccelerationField(const AccelerationField& field) { accelerationField_ = field; }
+		void SetFieldEnabled(bool enabled) { isFieldEnabled_ = enabled; }
 
 	private:
 		/*==================== メンバ関数の宣言 ====================*/
 		// 変換行列用のResourceとデータの作成関数
-		
+
 		/// <summary>
 		/// 変換行列用のリソースを作成する
 		/// </summary>
@@ -145,7 +153,7 @@ namespace Engine {
 		/// <summary>
 		/// SRV作成処理
 		/// </summary>
-		void CreateInstancingSRV();		
+		void CreateInstancingSRV();
 
 		/// <summary>
 		/// マテリアル用のResourceとデータの作成関数
@@ -195,6 +203,18 @@ namespace Engine {
 
 		// パーティクルの発生源
 		Emitter emitter_{};
+
+		// 加速度フィールド
+		AccelerationField accelerationField_{
+			{ 15.0f, 0.0f, 0.0f },			// 加速度
+			{
+				{ -1.0f, -1.0f, -1.0f },	// 最小点
+				{ 1.0f,  1.0f,  1.0f }		// 最大点
+			}
+		};
+
+		// 加速度フィールドの有効状態
+		bool isFieldEnabled_ = true;
 
 		// 自動発生が有効か
 		bool isAutoEmit_ = false;

@@ -217,6 +217,13 @@ void GameManager::Draw() {
 		particle_.SetBillboardEnabled(billboardEnabled);
 	}
 
+	// Fieldが有効かを変更
+	bool fieldEnabled = particle_.IsFieldEnabled();
+	// FieldのON/OFF
+	if (ImGui::Checkbox("Field", &fieldEnabled)) {
+		particle_.SetFieldEnabled(fieldEnabled);
+	}
+
 	ImGui::Separator();
 	// パーティクルのUV,Lightingを編集
 	ImGui::Text("Particle UV&Lighting");

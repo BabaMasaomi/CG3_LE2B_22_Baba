@@ -228,6 +228,28 @@ namespace Engine {
 
 		// パーティクルの移動と寿命の更新
 		for (Particle& particle : particles_) {
+
+			// Fieldが有効かつ効果範囲内なら加速度を適用
+			if (isFieldEnabled_ && IsCollision(accelerationField_.area, particle.transform.translate)) {
+				particle.velocity += accelerationField_.acceleration * deltaTime;
+			}
+
+			// 速度を位置に反映
+			particle.transform.translate += particle.velocity * deltaTime;
+
+			// 寿命
+			particle.currentTime += deltaTime;
+
+			// 透明度
+			if (particle.lifeTime > 0.0f) {
+				particle.color.w = std::clamp(1.0f - particle.currentTime / particle.lifeTime, 0.0f, 1.0f);
+			} else {
+				particle.color.w = 0.0f;
+			}
+		}
+
+		// パーティクルの移動と寿命の更新
+		for (Particle& particle : particles_) {
 			// 移動
 			particle.transform.translate += particle.velocity * deltaTime;
 			// 寿命

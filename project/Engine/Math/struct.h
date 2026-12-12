@@ -84,6 +84,12 @@ struct Matrix4x4 {
 	float m[4][4];
 };
 
+// AABB
+struct AABB {
+	Vector3 min;	// 最小点
+	Vector3 max;	// 最大点
+};
+
 // 変換行列をまとめる構造体
 struct TransformationMatrix {
 	Matrix4x4 WVP;
