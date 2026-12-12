@@ -156,6 +156,68 @@ namespace Engine {
 		);
 	}
 
+	/*-------------------- エミッターの更新 --------------------*/
+	void ParticleSystem::UpdateEmitter(float deltaTime) {
+
+		// 自動発生が無効なら経過時間をリセット
+		if (!isAutoEmit_ || emitter_.frequency <= 0.0f) {
+			emitter_.frequencyTime = 0.0f;
+			return;
+		}
+
+		// 経過時間を加算
+		emitter_.frequencyTime += deltaTime;
+
+		// 発生間隔に達したらパーティクルを生成
+		while (emitter_.frequencyTime >= emitter_.frequency) {
+			// 
+			emitter_.frequencyTime -= emitter_.frequency;
+
+			Emit();
+
+			// 最大数に達した場合は余り時間だけ保持
+			if (GetParticleCount() >= kMaxInstanceCount || emitter_.count == 0) {
+				emitter_.frequencyTime = std::fmod(emitter_.frequencyTime, emitter_.frequency);
+
+				break;
+			}
+		}
+	}
+
+	/*-------------------- パーティクルを1個生成 --------------------*/
+	Particle ParticleSystem::MakeNewParticle(const Transform& baseTransform) {
+
+		// 分布生成器
+		std::uniform_real_distribution<float> lifeTimeDist(1.0f, 3.0f);
+		std::uniform_real_distribution<float> positionDist(-0.5f, 0.5f);
+		std::uniform_real_distribution<float> angleDist(0.0f, 2.0f * std::numbers::pi_v<float>);
+		std::uniform_real_distribution<float> speedDist(0.5f, 2.0f);
+		std::uniform_real_distribution<float> distColor(0.0f, 1.0f);
+
+		// パーティクルを生成
+		Particle particle{};
+		particle.transform = baseTransform;
+
+		// 生成位置
+		particle.transform.translate.x += positionDist(randomEngine_);
+		particle.transform.translate.y += positionDist(randomEngine_);
+
+		// 拡散方向と速度
+		const float angle = angleDist(randomEngine_);
+		const float speed = speedDist(randomEngine_);
+
+		particle.velocity = { std::cos(angle) * speed,std::sin(angle) * speed,0.0f };
+
+		// 生存時間
+		particle.lifeTime = lifeTimeDist(randomEngine_);
+		particle.currentTime = 0.0f;
+
+		// 色
+		particle.color = { distColor(randomEngine_),distColor(randomEngine_),distColor(randomEngine_),1.0f };
+
+		return particle;
+	}
+
 	/*-------------------- 更新 --------------------*/
 	void ParticleSystem::Update(const Camera& camera, float deltaTime) {
 		// UVTransform用の行列を作成
@@ -181,6 +243,9 @@ namespace Engine {
 
 		// 寿命が来たパーティクルを削除する（C++20）
 		std::erase_if(particles_, [](const Particle& particle) {return particle.currentTime >= particle.lifeTime; });
+
+		// エミッターの更新
+		UpdateEmitter(deltaTime);
 
 		// ImGuiの変更を反映する
 		transform_.scale = scale_;
@@ -225,7 +290,7 @@ namespace Engine {
 			// Billboard有効時
 			if (isBillboardEnabled_) {
 				// システム全体の変換を、パーティクルの位置に適用する
-				const Vector3 worldPosition = CoordinateTransform(particleTransform.translate,worldMatrix_);
+				const Vector3 worldPosition = CoordinateTransform(particleTransform.translate, worldMatrix_);
 
 				// パーティクルのサイズにシステム全体の拡大率を反映
 				const Vector3 worldScale{
@@ -306,56 +371,66 @@ namespace Engine {
 		}
 	}
 
-	/*-------------------- 指定地点から周囲にパーティクルを生成 --------------------*/
-	uint32_t ParticleSystem::MakeNewParticle(uint32_t count, const Transform& baseTransform) {
+	///*-------------------- 指定地点から周囲にパーティクルを生成 --------------------*/
+	//uint32_t ParticleSystem::MakeNewParticle(uint32_t count, const Transform& baseTransform) {
 
-		const uint32_t available = kMaxInstanceCount - GetParticleCount();
-		const uint32_t spawnCount = count < available ? count : available;
+	//	const uint32_t available = kMaxInstanceCount - GetParticleCount();
+	//	const uint32_t spawnCount = count < available ? count : available;
 
-		// 指定範囲の値を均等な確率で生成する分布
-		std::uniform_real_distribution<float> lifeTimeDist(1.0f, 3.0f);								// 生存時間
-		std::uniform_real_distribution<float> positionDist(-0.5f, 0.5f);							// 生成位置
-		std::uniform_real_distribution<float> angleDist(0.0f, 2.0f * std::numbers::pi_v<float>);	// 拡散方向
-		std::uniform_real_distribution<float> speedDist(0.5f, 2.0f);								// 拡散速度
-		std::uniform_real_distribution<float> distColor(0.0f, 1.0f);
+	//	// 指定範囲の値を均等な確率で生成する分布
+	//	std::uniform_real_distribution<float> lifeTimeDist(1.0f, 3.0f);								// 生存時間
+	//	std::uniform_real_distribution<float> positionDist(-0.5f, 0.5f);							// 生成位置
+	//	std::uniform_real_distribution<float> angleDist(0.0f, 2.0f * std::numbers::pi_v<float>);	// 拡散方向
+	//	std::uniform_real_distribution<float> speedDist(0.5f, 2.0f);								// 拡散速度
+	//	std::uniform_real_distribution<float> distColor(0.0f, 1.0f);
 
-		for (uint32_t i = 0; i < spawnCount; ++i) {
-			Particle particle{};
-			particle.transform = baseTransform;
+	//	for (uint32_t i = 0; i < spawnCount; ++i) {
+	//		Particle particle{};
+	//		particle.transform = baseTransform;
 
-			// 生成中心の周囲で、X・Yを独立に抽選する
-			particle.transform.translate.x += positionDist(randomEngine_);
-			particle.transform.translate.y += positionDist(randomEngine_);
-			// Z位置はbaseTransformの値を維持する(立体的に放出させる場合、Z軸についても計算すること)
-			//particle.transform.translate.z += positionDist(randomEngine_);
+	//		// 生成中心の周囲で、X・Yを独立に抽選する
+	//		particle.transform.translate.x += positionDist(randomEngine_);
+	//		particle.transform.translate.y += positionDist(randomEngine_);
+	//		// Z位置はbaseTransformの値を維持する(立体的に放出させる場合、Z軸についても計算すること)
+	//		//particle.transform.translate.z += positionDist(randomEngine_);
 
-			// 方向と速さを独立に抽選する
-			const float angle = angleDist(randomEngine_);
-			const float speed = speedDist(randomEngine_);
+	//		// 方向と速さを独立に抽選する
+	//		const float angle = angleDist(randomEngine_);
+	//		const float speed = speedDist(randomEngine_);
 
-			// XY平面の単位方向ベクトル × 速さ
-			particle.velocity = {
-				std::cos(angle) * speed,
-				std::sin(angle) * speed,
-				0.0f
-			};
+	//		// XY平面の単位方向ベクトル × 速さ
+	//		particle.velocity = {
+	//			std::cos(angle) * speed,
+	//			std::sin(angle) * speed,
+	//			0.0f
+	//		};
 
-			// パーティクル毎に寿命を抽選する
-			particle.lifeTime = lifeTimeDist(randomEngine_);
-			particle.currentTime = 0.0f;
+	//		// パーティクル毎に寿命を抽選する
+	//		particle.lifeTime = lifeTimeDist(randomEngine_);
+	//		particle.currentTime = 0.0f;
 
-			// パーティクル毎に色を抽選する
-			particle.color = { distColor(randomEngine_),distColor(randomEngine_) ,distColor(randomEngine_) ,1.0f };
+	//		// パーティクル毎に色を抽選する
+	//		particle.color = { distColor(randomEngine_),distColor(randomEngine_) ,distColor(randomEngine_) ,1.0f };
 
-			particles_.push_back(particle);
-		}
+	//		particles_.push_back(particle);
+	//	}
 
-		return spawnCount;
-	}
+	//	return spawnCount;
+	//}
 
-	/*--------------------  --------------------*/
+	/*-------------------- パーティクルを全て削除 --------------------*/
 	void ParticleSystem::ClearParticles() {
 		particles_.clear();
+	}
+	/*-------------------- パーティクル生成 --------------------*/
+	void ParticleSystem::Emit() {
+		const uint32_t available = kMaxInstanceCount - GetParticleCount();
+
+		const uint32_t spawnCount = (std::min)(emitter_.count, available);
+
+		for (uint32_t i = 0; i < spawnCount; ++i) {
+			particles_.push_back(MakeNewParticle(emitter_.transform));
+		}
 	}
 
 	///*-------------------- セッター --------------------*/

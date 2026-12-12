@@ -85,8 +85,8 @@ void GameManager::Initialize() {
 	particle_.Initialize(&dxCommon_, &particlePSO_, &directionalLight_);
 	particle_.SetModel(planeModel);
 
-	// 出現したパーティクル
-	EmitParticles();
+	// 起動時に一度生成
+	particle_.Emit();
 
 	/*-------------------- 音声の初期化 --------------------*/
 	// Audioの初期化	
@@ -112,17 +112,6 @@ void GameManager::Initialize() {
 	Log(logStream, "Start logging!");
 }
 
-/*-------------------- 設定した数のパーティクルを生成する --------------------*/
-void GameManager::EmitParticles() {
-	const Transform spawnTransform{
-		{ 0.2f, 0.2f, 0.2f },
-		{ 0.0f, 0.0f, 0.0f },
-		{ 0.0f, 0.0f, 0.0f }
-	};
-
-	particle_.MakeNewParticle(static_cast<uint32_t>(spawnCount_), spawnTransform);
-}
-
 /*-------------------- 更新処理 --------------------*/
 void GameManager::Update() {
 	winApp_.ProcessMessage();
@@ -142,7 +131,7 @@ void GameManager::Update() {
 	/// 
 	/// ↓↓↓ 更新処理をここから追加 ↓↓↓
 	/// 
-	
+
 	// 音声の更新
 	audio_.Update();
 
@@ -173,20 +162,51 @@ void GameManager::Draw() {
 	}
 
 	ImGui::Separator();
-	ImGui::Text("Particle : Emit&Clear");
-	// Particleの生成を管理
-	ImGui::SliderInt("Spawn Count", &spawnCount_, 1, 200);
+	ImGui::Text("Particle Emitter");
 
+	// 現在のエミッター設定を取得
+	Engine::Emitter emitter = particle_.GetEmitter();
+
+	const uint32_t minCount = 1;
+	const uint32_t maxCount = 200;
+
+	// 発生数
+	bool changed = ImGui::SliderScalar("Spawn Count", ImGuiDataType_U32, &emitter.count, &minCount, &maxCount, nullptr, ImGuiSliderFlags_AlwaysClamp);
+
+	// 発生位置
+	changed |= ImGui::DragFloat3("Emitter Position", &emitter.transform.translate.x, 0.01f);
+
+	// 発生間隔
+	if (ImGui::SliderFloat("Interval (sec)", &emitter.frequency, 0.05f, 5.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) {
+		emitter.frequencyTime = 0.0f;
+		changed = true;
+	}
+
+	// 変更した設定を反映
+	if (changed) {
+		particle_.SetEmitter(emitter);
+	}
+
+	// 自動発生の切り替え
+	bool autoEmit = particle_.IsAutoEmit();
+
+	if (ImGui::Checkbox("Auto Emit", &autoEmit)) {
+		particle_.SetAutoEmit(autoEmit);
+	}
+
+	// 手動生成
 	if (ImGui::Button("Emit")) {
-		EmitParticles();
+		particle_.Emit();
 	}
 
 	ImGui::SameLine();
 
+	// 全消去
 	if (ImGui::Button("Clear")) {
 		particle_.ClearParticles();
 	}
 
+	// 生存数
 	ImGui::Text("Alive: %u", particle_.GetParticleCount());
 
 	ImGui::Separator();
@@ -196,7 +216,6 @@ void GameManager::Draw() {
 	if (ImGui::Checkbox("Billboard", &billboardEnabled)) {
 		particle_.SetBillboardEnabled(billboardEnabled);
 	}
-
 
 	ImGui::Separator();
 	// パーティクルのUV,Lightingを編集

@@ -35,6 +35,20 @@ namespace Engine {
 		Vector4 color{ 1.0f,1.0f,1.0f,1.0f };
 	};
 
+	// エミッター
+	// パーティクルの発生源
+	struct Emitter {
+		Transform transform{
+			{ 0.2f, 0.2f, 0.2f },
+			{ 0.0f, 0.0f, 0.0f },
+			{ 0.0f, 0.0f, 0.0f }
+		};
+
+		uint32_t count = 20;		// 1回の発生数
+		float frequency = 0.5f;		// 発生間隔（秒）
+		float frequencyTime = 0.0f;	// 発生用の経過時間
+	};
+
 	class ParticleSystem {
 	public:
 		/*==================== メンバ関数とデストラクタの宣言 ====================*/
@@ -64,13 +78,13 @@ namespace Engine {
 		/// <param name="model">設定するモデルのインスタンス</param>
 		void SetModel(Model* model);
 
-		/// <summary>
-		/// 指定地点から周囲にパーティクルを生成
-		/// </summary>
-		/// <param name="count"></param>
-		/// <param name="transform"></param>
-		/// <returns></returns>
-		uint32_t MakeNewParticle(uint32_t count, const Transform& transform);
+		///// <summary>
+		///// 指定地点から周囲にパーティクルを生成
+		///// </summary>
+		///// <param name="count"></param>
+		///// <param name="transform"></param>
+		///// <returns></returns>
+		//uint32_t MakeNewParticle(uint32_t count, const Transform& transform);
 
 		/// <summary>
 		/// Billboard状態が有効かを確認
@@ -83,6 +97,9 @@ namespace Engine {
 		/// </summary>
 		void ClearParticles();
 
+		// パーティクルを手動で発生させる
+		void Emit();
+
 		/*==================== アクセッサ ====================*/
 		// ゲッター
 		const Vector3 GetScale() { return scale_; }
@@ -92,6 +109,9 @@ namespace Engine {
 		const Transform& GetUVTransform() const { return uvTransform_; }
 		LightingMode GetLightingMode() const { return lightingMode_; }
 		uint32_t GetParticleCount() const { return static_cast<uint32_t>(particles_.size()); }
+		const Emitter& GetEmitter() const { return emitter_; }
+
+		bool IsAutoEmit() const { return isAutoEmit_; }
 
 		// セッター
 		void SetScale(Vector3 scale) { scale_ = scale; }
@@ -101,10 +121,13 @@ namespace Engine {
 		void SetUVTransform(const Transform& uvTransform) { uvTransform_ = uvTransform; }
 		void SetLightingMode(LightingMode lightingMode) { lightingMode_ = lightingMode; }
 		void SetBillboardEnabled(bool enabled) { isBillboardEnabled_ = enabled; }
+		void SetEmitter(const Emitter& emitter) { emitter_ = emitter; }
+		void SetAutoEmit(bool enable) { isAutoEmit_ = enable; }
 
 	private:
 		/*==================== メンバ関数の宣言 ====================*/
 		// 変換行列用のResourceとデータの作成関数
+		
 		/// <summary>
 		/// 変換行列用のリソースを作成する
 		/// </summary>
@@ -122,7 +145,7 @@ namespace Engine {
 		/// <summary>
 		/// SRV作成処理
 		/// </summary>
-		void CreateInstancingSRV();
+		void CreateInstancingSRV();		
 
 		/// <summary>
 		/// マテリアル用のResourceとデータの作成関数
@@ -132,6 +155,19 @@ namespace Engine {
 		/// マテリアルを更新する
 		/// </summary>
 		void UpdateMaterial();
+
+		/// <summary>
+		/// エミッターの更新
+		/// </summary>
+		/// <param name="deltaTime"></param>
+		void UpdateEmitter(float deltaTime);
+
+		/// <summary>
+		/// パーティクルを1個生成する
+		/// </summary>
+		/// <param name="transform"></param>
+		/// <returns></returns>
+		Particle MakeNewParticle(const Transform& transform);
 
 		/*==================== メンバ変数 ====================*/
 		// DirectXCommonのインスタンス
@@ -156,6 +192,12 @@ namespace Engine {
 			Vector2 texcoord;
 			Vector3 normal;
 		};
+
+		// パーティクルの発生源
+		Emitter emitter_{};
+
+		// 自動発生が有効か
+		bool isAutoEmit_ = false;
 
 		// 変換行列用のリソース
 		Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource_ = nullptr;
