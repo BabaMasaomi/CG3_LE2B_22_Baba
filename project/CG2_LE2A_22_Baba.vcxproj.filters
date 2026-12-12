@@ -256,12 +256,12 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Object3d.VS.hlsl" />
-    <FxCompile Include="Object3d.PS.hlsl" />
-    <FxCompile Include="Sprite.VS.hlsl" />
-    <FxCompile Include="Sprite.PS.hlsl" />
-    <FxCompile Include="Particle.VS.hlsl" />
-    <FxCompile Include="Particle.PS.hlsl" />
+    <FxCompile Include="resources\Shaders\Object3d.VS.hlsl" />
+    <FxCompile Include="resources\Shaders\Object3d.PS.hlsl" />
+    <FxCompile Include="resources\Shaders\Sprite.VS.hlsl" />
+    <FxCompile Include="resources\Shaders\Sprite.PS.hlsl" />
+    <FxCompile Include="resources\Shaders\Particle.VS.hlsl" />
+    <FxCompile Include="resources\Shaders\Particle.PS.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt">
@@ -269,9 +269,9 @@
     </Text>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Object3d.hlsli" />
-    <None Include="Sprite.hlsli" />
-    <None Include="Particle.hlsli" />
+    <None Include="resources\Shaders\Object3d.hlsli" />
+    <None Include="resources\Shaders\Sprite.hlsli" />
+    <None Include="resources\Shaders\Particle.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CG2_LE2A_22_Baba.rc">

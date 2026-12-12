@@ -145,13 +145,13 @@ namespace Engine {
 
 		// Shaderのコンパイル
 		// vertexShader
-		Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxcManager_->CompileShader(L"Object3D.VS.hlsl",
+		Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxcManager_->CompileShader(L"resources/Shaders/resources/Shaders/Object3D.VS.hlsl",
 			L"vs_6_0", dxcManager_->GetDxcUtils(), dxcManager_->GetDxcCompiler(), dxcManager_->GetIncludeHandler()
 		);
 		assert(vertexShaderBlob != nullptr);
 
 		// pixelShader
-		Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxcManager_->CompileShader(L"Object3D.PS.hlsl",
+		Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxcManager_->CompileShader(L"resources/Shaders/Object3D.PS.hlsl",
 			L"ps_6_0", dxcManager_->GetDxcUtils(), dxcManager_->GetDxcCompiler(), dxcManager_->GetIncludeHandler()
 		);
 		assert(pixelShaderBlob != nullptr);
