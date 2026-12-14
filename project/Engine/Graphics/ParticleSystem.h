@@ -214,7 +214,7 @@ namespace Engine {
 		};
 
 		// 加速度フィールドの有効状態
-		bool isFieldEnabled_ = true;
+		bool isFieldEnabled_ = false;
 
 		// 自動発生が有効か
 		bool isAutoEmit_ = false;

@@ -1,5 +1,9 @@
 #include "Game.h"
 #include "GameScene.h"
+#include "logger.h"
+#include <dbghelp.h>
+#include <strsafe.h>
+#include <memory>
 
 using namespace Engine;
 
@@ -55,7 +59,7 @@ void Game::Initialize() {
 	// ModelManagerの初期化	
 	modelManager_.Initialize(&dxCommon_, &textureManager_);
 
-	// 
+	// ここまでに記録したコマンドを送信し、完了を待って次の記録に備える。
 	dxCommon_.ExecuteCommandList();	// コマンドを実行
 	dxCommon_.WaitForGPU();			// GPUを待機
 	dxCommon_.ResetCommandList();	// commandListのReset
@@ -82,11 +86,8 @@ void Game::Initialize() {
 
 	// シーンマネージャーを初期化
 	sceneManager_.Initialize(dxCommon_);
-	// シーン変更
+	// 共通機能への参照をGameSceneへ渡し、シーン固有のパーティクル・音声の初期化を任せる。
 	sceneManager_.ChangeScene(std::make_unique<GameScene>(dxCommon_, modelManager_, particlePSO_, directionalLight_, camera_, audio_));
-
-	// 読み込み時間を最初のデルタタイムに含めない
-	previousTime_ = std::chrono::steady_clock::now();
 
 	// ゲームループ前の時刻を記録
 	previousTime_ = std::chrono::steady_clock::now();
@@ -108,6 +109,7 @@ void Game::Update() {
 	directionalLight_.Update();
 
 	// このループでの現在時刻を記録
+	// 前回の更新からの経過時間を測り、シーン内の時間依存の動作に使用する。
 	const auto now = std::chrono::steady_clock::now();
 	// デルタタイムを取得
 	deltaTime_ = std::chrono::duration<float>(now - previousTime_).count();
@@ -119,6 +121,7 @@ void Game::Update() {
 	/// 
 
 	// 音声の更新
+	// シーン共通の再生管理として、再生を終えたSourceVoiceを回収する。
 	audio_.Update();
 
 	// シーン毎の更新処理
@@ -137,7 +140,7 @@ void Game::Draw() {
 #ifdef USE_IMGUI
 	imguiManager_.Begin();	// 以下にImGuiの内容を記述
 
-	// そのシーンのImGuiを
+	// 現在のシーンのImGuiの編集項目だけを登録
 	sceneManager_.DrawDebugUI();
 
 	imguiManager_.End();	// 以上でImGuiの内容を終える
@@ -157,6 +160,7 @@ void Game::Draw() {
 /*-------------------- 終了処理 --------------------*/
 void Game::Finalize() {
 	// シーンの終了処理
+	// シーンの音声停止と所有リソースの破棄を、AudioやPSOなどの共通機能の終了より先に行う。
 	sceneManager_.Finalize();
 
 	dxCommon_.WaitForGPU();

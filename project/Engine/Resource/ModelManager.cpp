@@ -6,6 +6,7 @@
 
 namespace Engine {
 
+	// Model.hを読み込んだ場所で既定の処理を定義し、unique_ptr<Model>の破棄に必要な型情報を確保する。
 	ModelManager::ModelManager() = default;
 	ModelManager::~ModelManager() = default;
 

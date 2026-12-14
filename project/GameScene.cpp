@@ -10,24 +10,25 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+// 共通機能の実体を作り直さず、初期化リストで参照メンバに結び付ける。
 GameScene::GameScene(
-	Engine::DirectXCommon& dxCommon,
-	Engine::ModelManager& modelManager,
-	Engine::ParticlePSO& particlePSO,
-	Engine::DirectionalLight& directionalLight,
-	Engine::Camera& camera,
-	Engine::Audio& audio)
-	: dxCommon_(dxCommon),
-	modelManager_(modelManager),
-	particlePSO_(particlePSO),
-	directionalLight_(directionalLight),
-	camera_(camera),
-	audio_(audio) {
+	Engine::DirectXCommon& dxCommon,Engine::ModelManager& modelManager,Engine::ParticlePSO& particlePSO,
+	Engine::DirectionalLight& directionalLight,Engine::Camera& camera,Engine::Audio& audio) {
+
+	dxCommon_ = &dxCommon;
+	modelManager_ = &modelManager;
+	particlePSO_ = &particlePSO;
+	directionalLight_ = &directionalLight;
+	camera_ = &camera;
+	audio_ = &audio;
 }
 
+/* -------------------- 初期化 -------------------- */
 void GameScene::Initialize() {
+	// 既存の共通シーン番号へ、ゲームシーンであることを設定する。
 	sceneNo_ = GAME;
 
+	// 音声の選択位置と、前回のUI操作要求を初期状態へ戻す。
 	selectedSoundIndex_ = 0;
 	emitRequested_ = false;
 	clearRequested_ = false;
@@ -38,16 +39,19 @@ void GameScene::Initialize() {
 
 	/*-------------------- パーティクルの初期化 --------------------*/
 	// 板ポリのモデルを読み込む
-	Engine::Model* planeModel = modelManager_.LoadModel("CG3Particle.obj");
+	// パーティクル描画に使用する板ポリの共有モデルを取得する。
+	Engine::Model* planeModel = modelManager_->LoadModel("CG3Particle.obj");
 
 	// Particleの初期化
-	particle_.Initialize(&dxCommon_, &particlePSO_, &directionalLight_);
+	// Gameから借りた描画基盤・PSO・光源で、このシーンのパーティクルを初期化する。
+	particle_.Initialize(dxCommon_, particlePSO_, directionalLight_);
+	// 描画するモデルを設定する。モデルの所有権はModelManagerに残す。
 	particle_.SetModel(planeModel);
 
 	// 起動時に一度生成
 	particle_.Emit();
 
-	/*-------------------- 音声の初期化 --------------------*/
+	/*-------------------- 音声の登録 --------------------*/
 	soundEntries_ = {
 		{ "Fanfare", "resources/Audio/fanfare.wav",{} },
 		{ "Mokugyo", "resources/Audio/mokugyo.wav",{} },
@@ -56,49 +60,57 @@ void GameScene::Initialize() {
 	};
 
 	// 音声ファイルを最初に一度だけ読み込む
+	// 音声ファイルをシーン初期化時に読み込み、再生中も参照できるよう保持する。
 	for (SoundEntry& entry : soundEntries_) {
-		entry.soundData = audio_.AudioLoadFile(entry.filePath);
+		entry.soundData = audio_->AudioLoadFile(entry.filePath);
 	}
 }
 
+/* -------------------- 更新処理 -------------------- */
 void GameScene::Update(float deltaTime) {
+	// 要求がある場合は先に全消去する。同時に生成要求があれば、その後に新しい粒を生成する。
 	if (clearRequested_) {
 		particle_.ClearParticles();
 		clearRequested_ = false;
 	}
 
+	// 手動生成を一度だけ実行し、要求を解除する。
 	if (emitRequested_) {
 		particle_.Emit();
 		emitRequested_ = false;
 	}
 
-	particle_.Update(camera_, deltaTime);
+	// 共有カメラと秒単位の経過時間で更新し、現在の粒の描画用データを書き込む。
+	particle_.Update(*camera_, deltaTime);
 }
 
+/* -------------------- 描画処理 -------------------- */
 void GameScene::Draw() {
 	particle_.Draw();
 }
 
+/* -------------------- シーン固有のImGui編集項目 -------------------- */
 void GameScene::DrawDebugUI() {
 #ifdef USE_IMGUI
 
+	// Gameから共有されたカメラの操作モードと姿勢を編集する。
 	ImGui::Text("DebugCamera");
 	// デバッグカメラを起動
-	bool debugMode = camera_.GetDebugMode();
+	bool debugMode = camera_->GetDebugMode();
 	if (ImGui::Checkbox("Enable", &debugMode)) {
-		camera_.SetDebugMode(debugMode);
+		camera_->SetDebugMode(debugMode);
 	}
 	// cameraの位置をリセット
 	if (ImGui::Button("Reset")) {
-		camera_.ResetDebugCamera();
+		camera_->ResetDebugCamera();
 	}
 
 	ImGui::Separator();
+	// 発生数・発生位置・発生間隔と、手動・自動生成の操作をまとめる。
 	ImGui::Text("Particle Emitter");
 
 	// 現在のエミッター設定を取得
 	Engine::Emitter emitter = particle_.GetEmitter();
-
 	const uint32_t minCount = 1;
 	const uint32_t maxCount = 200;
 
@@ -128,6 +140,7 @@ void GameScene::DrawDebugUI() {
 
 	// 手動生成
 	if (ImGui::Button("Emit")) {
+		// ここでは粒を直接増やさず、次のUpdateで生成してGPU用データと描画個数を揃える。
 		emitRequested_ = true;
 	}
 
@@ -135,6 +148,7 @@ void GameScene::DrawDebugUI() {
 
 	// 全消去
 	if (ImGui::Button("Clear")) {
+		// 消去も次のUpdateへ渡し、更新と描画の間で粒の数だけが変わることを避ける。
 		clearRequested_ = true;
 	}
 
@@ -202,21 +216,22 @@ void GameScene::DrawDebugUI() {
 	ImGui::Separator();
 	// Lightを調整
 	if (ImGui::CollapsingHeader("Light")) {
-		Vector4 color = directionalLight_.GetColor();
-		Vector3 direction = directionalLight_.GetDirection();
-		float intensity = directionalLight_.GetIntensity();
+		Vector4 color = directionalLight_->GetColor();
+		Vector3 direction = directionalLight_->GetDirection();
+		float intensity = directionalLight_->GetIntensity();
 		if (ImGui::ColorEdit4("Color", &color.x/*, ImGuiColorEditFlags_Float*/)) {	// 色を変更
-			directionalLight_.SetColor(color);
+			directionalLight_->SetColor(color);
 		}
 		if (ImGui::DragFloat3("Direction", &direction.x, 0.01f)) {					// 向きを変更
-			directionalLight_.SetDirection(direction);
+			directionalLight_->SetDirection(direction);
 		}
 		if (ImGui::DragFloat("Intensity", &intensity, 0.01f, 0.0f, 10.0f)) {		// 輝度を変更
-			directionalLight_.SetIntensity(intensity);
+			directionalLight_->SetIntensity(intensity);
 		}
 	}
 
 	ImGui::Separator();
+	// このシーンの音声一覧を表示し、共有Audioへ再生・停止と重複再生設定を指示する。
 	if (ImGui::CollapsingHeader("Audio")) {
 		if (soundEntries_.empty()) {
 			// 音声が無ければ操作項目を非表示に
@@ -242,20 +257,20 @@ void GameScene::DrawDebugUI() {
 
 			// Soundの再生
 			if (ImGui::Button("Play Sound")) {
-				audio_.AudioPlayWave(soundEntries_[selectedSoundIndex_].soundData);
+				audio_->AudioPlayWave(soundEntries_[selectedSoundIndex_].soundData);
 			}
 
 			// 音声の重なりが許可されているか
-			bool allowOverlap = audio_.GetAllowOverlap();
+			bool allowOverlap = audio_->GetAllowOverlap();
 			// 音声の重なりの許可を切り替える
 			ImGui::SameLine();
 			if (ImGui::Checkbox("Allow Sound Overlap", &allowOverlap)) {
-				audio_.SetAllowOverlap(allowOverlap);
+				audio_->SetAllowOverlap(allowOverlap);
 			}
 
 			// 再生を即座に停止
 			if (ImGui::Button("Stop Sounds")) {
-				audio_.StopAllSounds();
+				audio_->StopAllSounds();
 			}
 		}
 	}
@@ -263,9 +278,10 @@ void GameScene::DrawDebugUI() {
 #endif
 }
 
+/* -------------------- シーンの終了時処理 -------------------- */
 void GameScene::Finalize() {
 	// 現在のAudioは個別停止ではなく全停止で対応
-	audio_.StopAllSounds();
+	audio_->StopAllSounds();
 
 	// 再生を止めてから波形データを解放
 	soundEntries_.clear();

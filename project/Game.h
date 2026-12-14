@@ -1,7 +1,6 @@
 #pragma once
 
 #include <Windows.h>
-#include "logger.h"
 #include <format>			// フォーマットの自動指定をしてくれる(+安全策)
 #include "WinApp.h"
 #include "DirectXCommon.h"
@@ -13,17 +12,12 @@
 #include "DirectionalLight.h"
 #include "SpritePSO.h"
 #include "ParticlePSO.h"
-#include "ParticleSystem.h"
 #include "Audio.h"
 #include "Engine/Scene/SceneManager.h"
 // オブジェクト描画用
-#include <memory>
-#include <vector>
-#include <string>
 #include <chrono>
 #include <stdexcept>
 // Debug用のあれこれを使える様にする
-#include <dbghelp.h>
 #include <strsafe.h>
 #include <dxgidebug.h>
 // ImGui
@@ -36,6 +30,7 @@
 
 
 // COMの初期化と終了を管理する
+// Gameの生成・破棄に合わせてCOMの利用期間を管理する。同じスレッドで生成・破棄する。
 class ComInitializer {
 public:
 	ComInitializer() {
@@ -56,6 +51,7 @@ public:
 };
 
 
+// 描画リソースを持つメンバの破棄後に、残存するDirectXオブジェクトを報告する。
 struct D3D12ResourceLeakChecker {
 	~D3D12ResourceLeakChecker() {
 		// リソースリークチェック
@@ -72,15 +68,19 @@ struct D3D12ResourceLeakChecker {
 class Game {
 public:
 	// 初期化
+	// 共通機能を初期化し、最初に実行するシーンを生成・初期化する。
 	void Initialize();
 
 	// 更新
+	// 入力・時刻・音声などの共通更新後、現在のシーンへ経過秒数を渡す。
 	void Update();
 
 	// 描画
+	// 描画開始・終了とImGuiのフレーム処理で、現在のシーンの描画を囲む。
 	void Draw();
 
 	// 終了
+	// シーンを終了してから共通機能を終了する。メンバ自体の破棄はGameの破棄時に行う。
 	void Finalize();
 
 	// 終了フラグのチェック
@@ -88,17 +88,12 @@ public:
 
 private:
 	// 最初に初期化し、最後に終了する
+	// 宣言順に生成、逆順に破棄されるため、COM管理はリークチェッカーより先に置く。
 	ComInitializer comInitializer_;
 
 	// WinMainの頭に呼んで、正しくリークチェックする
+	// 他の描画関連メンバより先に宣言し、それらの破棄後、COM終了前にチェックする。
 	D3D12ResourceLeakChecker leakCheck_;
-
-	// 音声を管理する構造体
-	struct SoundEntry {
-		std::string displayName;
-		std::string filePath;
-		Engine::SoundData soundData;
-	};
 
 	/*-------------------- ゲームの実行に必要な各機能とリソース --------------------*/
 	Engine::WinApp winApp_;				// ウィンドウの生成とメッセージ処理
@@ -115,11 +110,9 @@ private:
 	Engine::DirectionalLight directionalLight_;		// 平行光源の設定と描画用データの管理
 
 	Engine::Audio audio_;						// 音声ファイルの読み込みと再生・停止の管理
-	std::vector<SoundEntry> soundEntries_;		// 音声の表示名、ファイルパスと読み込み済みデータの保持
-
-	Engine::ParticleSystem particle_;	// パーティクルの生成、移動・寿命の更新とInstancing描画
 
 	// 共通機能より後に宣言し先に破棄されるように
+	// シーンが参照する共通機能を保持したまま、現在のシーンの所有権と呼び出しを管理する。
 	Engine::SceneManager sceneManager_;
 
 #ifdef USE_IMGUI
@@ -131,8 +124,6 @@ private:
 
 
 	/*-------------------- 変数 --------------------*/
-	// Comboで現在選択している音声
-	int selectedSoundIndex_ = 0;
 
 	// ゲームループ前の時刻を記録
 	std::chrono::steady_clock::time_point previousTime_ = std::chrono::steady_clock::now();
