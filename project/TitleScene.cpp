@@ -4,7 +4,7 @@ void TitleScene::Initialize() {
 
 }
 
-void TitleScene::Update() {
+void TitleScene::Update(float deltaTime) {
 
 }
 

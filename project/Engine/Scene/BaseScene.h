@@ -10,14 +10,17 @@ protected:
 	static int sceneNo_;
 
 public:
+	// 仮想デストラクタがないと警告される
+	virtual ~BaseScene();
+
 	// 継承先で実装される純粋仮想関数
 	virtual void Initialize() = 0;
-	virtual void Update() = 0;
+	virtual void Update(float deltaTime) = 0;
 	virtual void Draw() = 0;
 	virtual void Finalize() = 0;
 
-	// 仮想デストラクタがないと警告される
-	virtual ~BaseScene();
+	// 
+	virtual void DrawDebugUI() {}
 
 	// シーン番号のゲッター
 	int GetSceneNo();

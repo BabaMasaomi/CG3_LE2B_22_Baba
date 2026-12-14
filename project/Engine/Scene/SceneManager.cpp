@@ -1,36 +1,63 @@
 #include "SceneManager.h"
+#include "Engine/Base/DirectXCommon.h"
 
-// コンストラクタ
-SceneManager::SceneManager() {
-	// 各シーンの配列
-	sceneArr_[TITLE] = std::make_unique<TitleScene>();
-	sceneArr_[GAME] = std::make_unique<GameScene>();
+#include <cassert>
+#include <utility>
 
-	// 初期シーンの設定
-	currentSceneNo_ = TITLE;
-	prevSceneNo_ = TITLE;
-}
+namespace Engine {
 
-// デストラクタ
-SceneManager::~SceneManager() {}
+    void SceneManager::Initialize(DirectXCommon& dxCommon) {
+        dxCommon_ = &dxCommon;
+    }
 
-// ゲーム全体の処理を一括管理
-int SceneManager::Run(const char* keys, const char* preKeys) {
+    void SceneManager::ChangeScene(
+        std::unique_ptr<BaseScene> nextScene) {
 
-	// シーンのチェック
-	prevSceneNo_ = currentSceneNo_;
-	currentSceneNo_ = sceneArr_[currentSceneNo_]->GetSceneNo();
+        assert(dxCommon_ != nullptr);
+        if (dxCommon_ == nullptr) {
+            return;
+        }
 
-	// シーン変更チェック
-	if (prevSceneNo_ != currentSceneNo_) {
-		sceneArr_[currentSceneNo_]->Initialize();
-	}
+        if (currentScene_) {
+            // GPUが旧シーンを使い終わるまで待つ
+            dxCommon_->WaitForGPU();
 
-	// 更新処理
-	sceneArr_[currentSceneNo_]->Update();
+            currentScene_->Finalize();
+            currentScene_.reset();
+        }
 
-	// 描画処理
-	sceneArr_[currentSceneNo_]->Draw();
+        currentScene_ = std::move(nextScene);
 
-	return 0;
+        if (currentScene_) {
+            currentScene_->Initialize();
+        }
+    }
+
+    void SceneManager::Update(float deltaTime) {
+        if (currentScene_) {
+            currentScene_->Update(deltaTime);
+        }
+    }
+
+    void SceneManager::Draw() {
+        if (currentScene_) {
+            currentScene_->Draw();
+        }
+    }
+
+    void SceneManager::DrawDebugUI() {
+        if (currentScene_) {
+            currentScene_->DrawDebugUI();
+        }
+    }
+
+    void SceneManager::Finalize() {
+        if (currentScene_) {
+            dxCommon_->WaitForGPU();
+
+            currentScene_->Finalize();
+            currentScene_.reset();
+        }
+    }
+
 }

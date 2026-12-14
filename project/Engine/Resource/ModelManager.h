@@ -12,6 +12,10 @@ namespace Engine {
 
 	class ModelManager {
 	public:
+		// コンストラクタ・デストラクタ
+		ModelManager();
+		~ModelManager();
+
 		/*==================== メンバ関数の宣言 ====================*/
 		/// <summary>
 		/// ModelManagerの初期化

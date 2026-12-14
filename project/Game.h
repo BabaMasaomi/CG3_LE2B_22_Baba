@@ -15,11 +15,13 @@
 #include "ParticlePSO.h"
 #include "ParticleSystem.h"
 #include "Audio.h"
+#include "Engine/Scene/SceneManager.h"
 // オブジェクト描画用
 #include <memory>
 #include <vector>
 #include <string>
 #include <chrono>
+#include <stdexcept>
 // Debug用のあれこれを使える様にする
 #include <dbghelp.h>
 #include <strsafe.h>
@@ -31,6 +33,27 @@
 
 // libのリンク
 #pragma comment(lib, "Dbghelp.lib")
+
+
+// COMの初期化と終了を管理する
+class ComInitializer {
+public:
+	ComInitializer() {
+		const HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+
+		if (FAILED(result)) {
+			throw std::runtime_error("COMの初期化に失敗しました");
+		}
+	}
+
+	~ComInitializer() {
+		CoUninitialize();
+	}
+
+	// 初期化・終了の対応が崩れないようコピーを禁止
+	ComInitializer(const ComInitializer&) = delete;
+	ComInitializer& operator=(const ComInitializer&) = delete;
+};
 
 
 struct D3D12ResourceLeakChecker {
@@ -64,8 +87,10 @@ public:
 	bool IsEndRequst() { return endRequst_; }
 
 private:
+	// 最初に初期化し、最後に終了する
+	ComInitializer comInitializer_;
+
 	// WinMainの頭に呼んで、正しくリークチェックする
-	// 必ず他のメンバより先に宣言すること
 	D3D12ResourceLeakChecker leakCheck_;
 
 	// 音声を管理する構造体
@@ -94,13 +119,16 @@ private:
 
 	Engine::ParticleSystem particle_;	// パーティクルの生成、移動・寿命の更新とInstancing描画
 
+	// 共通機能より後に宣言し先に破棄されるように
+	Engine::SceneManager sceneManager_;
+
 #ifdef USE_IMGUI
 	// デバッグ用UIの初期化、フレーム処理と描画
 	Engine::ImGuiManager imguiManager_;
 #endif
 
 	/*-------------------- 関数 --------------------*/
-	
+
 
 	/*-------------------- 変数 --------------------*/
 	// Comboで現在選択している音声

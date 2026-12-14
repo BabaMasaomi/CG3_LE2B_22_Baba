@@ -6,6 +6,9 @@
 
 namespace Engine {
 
+	ModelManager::ModelManager() = default;
+	ModelManager::~ModelManager() = default;
+
 	/*-------------------- 初期化 --------------------*/
 	void ModelManager::Initialize(DirectXCommon* dxCommon, TextureManager* textureManager) {
 		dxCommon_ = dxCommon;
