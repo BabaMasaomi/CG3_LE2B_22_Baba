@@ -1,5 +1,5 @@
 #include "Game.h"
-#include "GameScene.h"
+#include "App/Scene/GameScene.h"
 #include "logger.h"
 #include <dbghelp.h>
 #include <strsafe.h>
