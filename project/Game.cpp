@@ -70,13 +70,20 @@ void Game::Initialize() {
 	// 平行光源の初期化	
 	directionalLight_.Initialize(&dxCommon_);
 
-	/*-------------------- モデルの初期化 --------------------*/
 	// SpritePSOの初期化	
 	spritePSO_.Initialize(&dxCommon_, &dxcManager_);
+	
+	// ParticlePSOの初期化
+	particlePSO_.Initialize(&dxCommon_, &dxcManager_);
+
+	// Audioの初期化	
+	audio_.Initialize();
+
+	/*-------------------- モデルの初期化 --------------------*/
+
+	/*-------------------- スプライトの初期化 --------------------*/
 
 	/*-------------------- パーティクルの初期化 --------------------*/
-	// ParticlePSOの初期化	
-	particlePSO_.Initialize(&dxCommon_, &dxcManager_);
 
 	// 板ポリのモデルを読み込む
 	Model* planeModel = modelManager_.LoadModel("CG3Particle.obj");
@@ -89,9 +96,6 @@ void Game::Initialize() {
 	particle_.Emit();
 
 	/*-------------------- 音声の初期化 --------------------*/
-	// Audioの初期化	
-	audio_.Initialize();
-
 	// 音声読み込み
 	soundEntries_ = {
 		{ "Fanfare", "resources/Audio/fanfare.wav",{} },
