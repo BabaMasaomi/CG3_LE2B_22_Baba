@@ -1,4 +1,4 @@
-#include "GameManager.h"
+#include "Game.h"
 
 using namespace Engine;
 
@@ -26,7 +26,7 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exceptionPointers) {
 }
 
 /*-------------------- エンジンの初期化 --------------------*/
-void GameManager::Initialize() {
+void Game::Initialize() {
 	// COM初期化
 	CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
@@ -113,7 +113,7 @@ void GameManager::Initialize() {
 }
 
 /*-------------------- 更新処理 --------------------*/
-void GameManager::Update() {
+void Game::Update() {
 	winApp_.ProcessMessage();
 
 	// プロジェクトの種類問わず3種は固定配置
@@ -144,7 +144,7 @@ void GameManager::Update() {
 }
 
 /*-------------------- 描画処理 --------------------*/
-void GameManager::Draw() {
+void Game::Draw() {
 	dxCommon_.PreDraw();	// 描画前の処理
 
 	// ImGui
@@ -344,7 +344,7 @@ void GameManager::Draw() {
 }
 
 /*-------------------- 終了処理 --------------------*/
-void GameManager::Finalize() {
+void Game::Finalize() {
 	dxCommon_.WaitForGPU();
 
 	// ImGuiの終了処理

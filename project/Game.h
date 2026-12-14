@@ -47,7 +47,7 @@ struct D3D12ResourceLeakChecker {
 };
 
 // ゲーム全体を管理する
-class GameManager {
+class Game {
 public:
 	// 初期化
 	void Initialize();
