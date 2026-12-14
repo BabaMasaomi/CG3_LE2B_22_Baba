@@ -12,7 +12,8 @@ namespace Engine {
         // シーンのGPUリソースを破棄する前に待機できるよう、共有描画基盤を参照する。
         void Initialize(DirectXCommon& dxCommon);
 
-        // 描画命令を記録していないフレーム境界で呼ぶ。旧シーンを終了・破棄し、新シーンを初期化する。
+        // 旧シーンを終了・破棄し、新シーンを初期化する。
+        // 必ず描画命令を記録していないフレーム境界で呼ぶこと
         void ChangeScene(std::unique_ptr<BaseScene> nextScene);
 
         // 現在のシーンへ秒単位の経過時間を渡し、更新処理を実行する。
