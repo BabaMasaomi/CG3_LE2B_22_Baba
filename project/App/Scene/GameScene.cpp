@@ -8,6 +8,8 @@
 #include "Engine/Graphics/DirectionalLight.h"
 #include "Engine/Graphics/Camera.h"
 
+#include <numbers>
+
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
 #endif
@@ -45,6 +47,13 @@ void GameScene::Initialize() {
 	ball_.Initialize(dxCommon_, modelPSO_, directionalLight_);
 	// 球のモデルを設定
 	ball_.SetModel(ballModel);
+
+	// Y軸を中心に-90度回転させる
+	ball_.SetRotate({
+		0.0f,
+		-std::numbers::pi_v<float> / 2.0f,
+		0.0f
+		});
 
 	/*-------------------- スプライトの初期化 --------------------*/
 
