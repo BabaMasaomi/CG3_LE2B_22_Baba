@@ -18,7 +18,7 @@ namespace Engine {
 		CreateGraphicsPipeline();
 	}
 
-	// -------------------- - ルートシグネチャの生成-------------------- * //	
+	/* -------------------- - ルートシグネチャの生成-------------------- */
 	void ModelPSO::CreateRootSignature() {
 		HRESULT hr;
 
@@ -145,7 +145,7 @@ namespace Engine {
 
 		// Shaderのコンパイル
 		// vertexShader
-		Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxcManager_->CompileShader(L"resources/Shaders/resources/Shaders/Object3D.VS.hlsl",
+		Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxcManager_->CompileShader(L"resources/Shaders/Object3D.VS.hlsl",
 			L"vs_6_0", dxcManager_->GetDxcUtils(), dxcManager_->GetDxcCompiler(), dxcManager_->GetIncludeHandler()
 		);
 		assert(vertexShaderBlob != nullptr);

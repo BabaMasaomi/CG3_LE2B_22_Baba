@@ -2,6 +2,9 @@
 
 #include "Engine/Scene/BaseScene.h"
 #include "ParticleSystem.h"
+#include "Object3D.h"
+#include "Model.h"
+#include "Sprite.h"
 #include "Audio.h"
 #include <string>
 #include <vector>
@@ -9,6 +12,8 @@
 namespace Engine {
 	class DirectXCommon;
 	class ModelManager;
+	class ModelPSO;
+
 	class ParticlePSO;
 	class DirectionalLight;
 	class Camera;
@@ -18,8 +23,8 @@ namespace Engine {
 class GameScene : public BaseScene {
 public:
 	// Gameが所有する共通機能を借りる。これらの実体はGameSceneより長く保持する。
-	GameScene(Engine::DirectXCommon& dxCommon, Engine::ModelManager& modelManager, Engine::ParticlePSO& particlePSO,
-		Engine::DirectionalLight& directionalLight, Engine::Camera& camera, Engine::Audio& audio);
+	GameScene(Engine::DirectXCommon& dxCommon, Engine::ModelManager& modelManager, Engine::ModelPSO& modelPSO, /*Engine::SpritePSO& spritePSO,*/
+		Engine::ParticlePSO& particlePSO, Engine::DirectionalLight& directionalLight, Engine::Camera& camera, Engine::Audio& audio);
 
 	void Initialize() override;
 	void Update(float deltaTime) override;
@@ -43,14 +48,20 @@ private:
 	// Gameが所有する共通機能への非所有ポインタ
 	Engine::DirectXCommon* dxCommon_ = nullptr;
 	Engine::ModelManager* modelManager_ = nullptr;
+	Engine::ModelPSO* modelPSO_ = nullptr;
+	Engine::SpritePSO* spritePSO_ = nullptr;
 	Engine::ParticlePSO* particlePSO_ = nullptr;
 	Engine::DirectionalLight* directionalLight_ = nullptr;
 	Engine::Camera* camera_ = nullptr;
 	Engine::Audio* audio_ = nullptr;
 
-	// このシーンの固有データ
-	// このシーンの粒、エミッター設定とInstancing用リソースを保持する。
-	Engine::ParticleSystem particle_;
+	/*-------------------- このシーンの固有データ --------------------*/
+	// 描画する球
+	Engine::Object3D ball_;
+
+	//// このシーンのパーティクル、エミッター設定とInstancing用リソースを保持する。
+	//Engine::ParticleSystem particle_;
+
 	// このシーンで選択・再生できる音声の一覧。
 	std::vector<SoundEntry> soundEntries_;
 	// 音声一覧で現在選択している要素の添字。初期化時に先頭へ戻す。

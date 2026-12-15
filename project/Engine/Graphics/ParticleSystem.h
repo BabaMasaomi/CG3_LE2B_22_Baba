@@ -15,12 +15,6 @@ namespace Engine {
 	class Model;
 	class Camera;
 
-	// ParticleSystemごとのライティング設定
-	struct ObjectLightingData {
-		int32_t lightingType;
-		float padding[3];
-	};
-
 	struct Particle {
 		Transform transform{};
 		Vector3 velocity{};

@@ -75,6 +75,9 @@ void Game::Initialize() {
 	// 平行光源の初期化	
 	directionalLight_.Initialize(&dxCommon_);
 
+	// ModelPSOの初期化	
+	modelPSO_.Initialize(&dxCommon_, &dxcManager_);
+
 	// SpritePSOの初期化	
 	spritePSO_.Initialize(&dxCommon_, &dxcManager_);
 
@@ -86,8 +89,8 @@ void Game::Initialize() {
 
 	// シーンマネージャーを初期化
 	sceneManager_.Initialize(dxCommon_);
-	// 共通機能への参照をGameSceneへ渡し、シーン固有のパーティクル・音声の初期化を任せる。
-	sceneManager_.ChangeScene(std::make_unique<GameScene>(dxCommon_, modelManager_, particlePSO_, directionalLight_, camera_, audio_));
+	// 共通機能への参照をGameSceneへ渡し、シーン固有のモデル・テクスチャ・音声の初期化を任せる。
+	sceneManager_.ChangeScene(std::make_unique<GameScene>(dxCommon_, modelManager_, modelPSO_, particlePSO_, directionalLight_, camera_, audio_));
 
 	// ゲームループ前の時刻を記録
 	previousTime_ = std::chrono::steady_clock::now();

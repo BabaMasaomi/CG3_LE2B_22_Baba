@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 // 2頂点の構造体
 struct Vector2 {
@@ -103,6 +104,12 @@ struct Material {
 	float padding[3];
 	Matrix4x4 uvTransform;
 };
+
+// Object3Dごとのライティング設定
+	struct ObjectLightingData {
+		int32_t lightingType;
+		float padding[3];
+	};
 
 // ライティングモード
 enum class LightingMode {

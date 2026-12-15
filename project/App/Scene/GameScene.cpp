@@ -3,6 +3,8 @@
 #include "Engine/Base/DirectXCommon.h"
 #include "Engine/Resource/ModelManager.h"
 #include "Engine/Graphics/ParticlePSO.h"
+#include "Engine/Graphics/ModelPSO.h"
+#include "Engine/Graphics/SpritePSO.h"
 #include "Engine/Graphics/DirectionalLight.h"
 #include "Engine/Graphics/Camera.h"
 
@@ -12,11 +14,13 @@
 
 // 共通機能の実体を作り直さず、初期化リストで参照メンバに結び付ける。
 GameScene::GameScene(
-	Engine::DirectXCommon& dxCommon,Engine::ModelManager& modelManager,Engine::ParticlePSO& particlePSO,
-	Engine::DirectionalLight& directionalLight,Engine::Camera& camera,Engine::Audio& audio) {
+	Engine::DirectXCommon& dxCommon, Engine::ModelManager& modelManager, Engine::ModelPSO& modelPSO, /*Engine::SpritePSO& spritePSO,*/
+	Engine::ParticlePSO& particlePSO, Engine::DirectionalLight& directionalLight, Engine::Camera& camera, Engine::Audio& audio) {
 
 	dxCommon_ = &dxCommon;
 	modelManager_ = &modelManager;
+	modelPSO_ = &modelPSO;
+	//spritePSO_ = &spritePSO;
 	particlePSO_ = &particlePSO;
 	directionalLight_ = &directionalLight;
 	camera_ = &camera;
@@ -34,22 +38,30 @@ void GameScene::Initialize() {
 	clearRequested_ = false;
 
 	/*-------------------- モデルの初期化 --------------------*/
+	// 球のモデルを読み込む
+	Engine::Model* ballModel = modelManager_->CreateSphereModel("MonsteBall", 1.0f, 16, "monsterBall.png");
+
+	// 球の初期化
+	ball_.Initialize(dxCommon_, modelPSO_, directionalLight_);
+	// 球のモデルを設定
+	ball_.SetModel(ballModel);
 
 	/*-------------------- スプライトの初期化 --------------------*/
 
+
 	/*-------------------- パーティクルの初期化 --------------------*/
-	// 板ポリのモデルを読み込む
-	// パーティクル描画に使用する板ポリの共有モデルを取得する。
-	Engine::Model* planeModel = modelManager_->LoadModel("CG3Particle.obj");
+	//// 板ポリのモデルを読み込む
+	//// パーティクル描画に使用する板ポリの共有モデルを取得する。
+	//Engine::Model* planeModel = modelManager_->LoadModel("CG3Particle.obj");
 
-	// Particleの初期化
-	// Gameから借りた描画基盤・PSO・光源で、このシーンのパーティクルを初期化する。
-	particle_.Initialize(dxCommon_, particlePSO_, directionalLight_);
-	// 描画するモデルを設定する。モデルの所有権はModelManagerに残す。
-	particle_.SetModel(planeModel);
+	//// Particleの初期化
+	//// Gameから借りた描画基盤・PSO・光源で、このシーンのパーティクルを初期化する。
+	//particle_.Initialize(dxCommon_, particlePSO_, directionalLight_);
+	//// 描画するモデルを設定する。モデルの所有権はModelManagerに残す。
+	//particle_.SetModel(planeModel);
 
-	// 起動時に一度生成
-	particle_.Emit();
+	//// 起動時に一度生成
+	//particle_.Emit();
 
 	/*-------------------- 音声の登録 --------------------*/
 	soundEntries_ = {
@@ -68,25 +80,31 @@ void GameScene::Initialize() {
 
 /* -------------------- 更新処理 -------------------- */
 void GameScene::Update(float deltaTime) {
-	// 要求がある場合は先に全消去する。同時に生成要求があれば、その後に新しい粒を生成する。
-	if (clearRequested_) {
-		particle_.ClearParticles();
-		clearRequested_ = false;
-	}
+	// 球を更新
+	ball_.Update(*camera_);
 
-	// 手動生成を一度だけ実行し、要求を解除する。
-	if (emitRequested_) {
-		particle_.Emit();
-		emitRequested_ = false;
-	}
+	//// 要求がある場合は先に全消去する。同時に生成要求があれば、その後に新しいパーティクルを生成する。
+	//if (clearRequested_) {
+	//	particle_.ClearParticles();
+	//	clearRequested_ = false;
+	//}
 
-	// 共有カメラと秒単位の経過時間で更新し、現在の粒の描画用データを書き込む。
-	particle_.Update(*camera_, deltaTime);
+	//// 手動生成を一度だけ実行し、要求を解除する。
+	//if (emitRequested_) {
+	//	particle_.Emit();
+	//	emitRequested_ = false;
+	//}
+
+	//// 共有カメラと秒単位の経過時間で更新し、現在のパーティクルの描画用データを書き込む。
+	//particle_.Update(*camera_, deltaTime);
 }
 
 /* -------------------- 描画処理 -------------------- */
 void GameScene::Draw() {
-	particle_.Draw();
+	// 球を描画
+	ball_.Draw();
+
+	//particle_.Draw();
 }
 
 /* -------------------- シーン固有のImGui編集項目 -------------------- */
@@ -105,112 +123,112 @@ void GameScene::DrawDebugUI() {
 		camera_->ResetDebugCamera();
 	}
 
-	ImGui::Separator();
-	// 発生数・発生位置・発生間隔と、手動・自動生成の操作をまとめる。
-	ImGui::Text("Particle Emitter");
+	//ImGui::Separator();
+	//// 発生数・発生位置・発生間隔と、手動・自動生成の操作をまとめる。
+	//ImGui::Text("Particle Emitter");
 
-	// 現在のエミッター設定を取得
-	Engine::Emitter emitter = particle_.GetEmitter();
-	const uint32_t minCount = 1;
-	const uint32_t maxCount = 200;
+	//// 現在のエミッター設定を取得
+	//Engine::Emitter emitter = particle_.GetEmitter();
+	//const uint32_t minCount = 1;
+	//const uint32_t maxCount = 200;
 
-	// 発生数
-	bool changed = ImGui::SliderScalar("Spawn Count", ImGuiDataType_U32, &emitter.count, &minCount, &maxCount, nullptr, ImGuiSliderFlags_AlwaysClamp);
+	//// 発生数
+	//bool changed = ImGui::SliderScalar("Spawn Count", ImGuiDataType_U32, &emitter.count, &minCount, &maxCount, nullptr, ImGuiSliderFlags_AlwaysClamp);
 
-	// 発生位置
-	changed |= ImGui::DragFloat3("Emitter Position", &emitter.transform.translate.x, 0.01f);
+	//// 発生位置
+	//changed |= ImGui::DragFloat3("Emitter Position", &emitter.transform.translate.x, 0.01f);
 
-	// 発生間隔
-	if (ImGui::SliderFloat("Interval (sec)", &emitter.frequency, 0.05f, 5.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) {
-		emitter.frequencyTime = 0.0f;
-		changed = true;
-	}
+	//// 発生間隔
+	//if (ImGui::SliderFloat("Interval (sec)", &emitter.frequency, 0.05f, 5.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) {
+	//	emitter.frequencyTime = 0.0f;
+	//	changed = true;
+	//}
 
-	// 変更した設定を反映
-	if (changed) {
-		particle_.SetEmitter(emitter);
-	}
+	//// 変更した設定を反映
+	//if (changed) {
+	//	particle_.SetEmitter(emitter);
+	//}
 
-	// 自動発生の切り替え
-	bool autoEmit = particle_.IsAutoEmit();
+	//// 自動発生の切り替え
+	//bool autoEmit = particle_.IsAutoEmit();
 
-	if (ImGui::Checkbox("Auto Emit", &autoEmit)) {
-		particle_.SetAutoEmit(autoEmit);
-	}
+	//if (ImGui::Checkbox("Auto Emit", &autoEmit)) {
+	//	particle_.SetAutoEmit(autoEmit);
+	//}
 
-	// 手動生成
-	if (ImGui::Button("Emit")) {
-		// ここでは粒を直接増やさず、次のUpdateで生成してGPU用データと描画個数を揃える。
-		emitRequested_ = true;
-	}
+	//// 手動生成
+	//if (ImGui::Button("Emit")) {
+	//	// ここでは粒を直接増やさず、次のUpdateで生成してGPU用データと描画個数を揃える。
+	//	emitRequested_ = true;
+	//}
 
-	ImGui::SameLine();
+	//ImGui::SameLine();
 
-	// 全消去
-	if (ImGui::Button("Clear")) {
-		// 消去も次のUpdateへ渡し、更新と描画の間で粒の数だけが変わることを避ける。
-		clearRequested_ = true;
-	}
+	//// 全消去
+	//if (ImGui::Button("Clear")) {
+	//	// 消去も次のUpdateへ渡し、更新と描画の間で粒の数だけが変わることを避ける。
+	//	clearRequested_ = true;
+	//}
 
-	// 生存数
-	ImGui::Text("Alive: %u", particle_.GetParticleCount());
+	//// 生存数
+	//ImGui::Text("Alive: %u", particle_.GetParticleCount());
 
-	ImGui::Separator();
-	// パーティクルのBillboardかを変更
-	bool billboardEnabled = particle_.IsBillboardEnabled();
-	// BillboardのON/OFF
-	if (ImGui::Checkbox("Billboard", &billboardEnabled)) {
-		particle_.SetBillboardEnabled(billboardEnabled);
-	}
+	//ImGui::Separator();
+	//// パーティクルのBillboardかを変更
+	//bool billboardEnabled = particle_.IsBillboardEnabled();
+	//// BillboardのON/OFF
+	//if (ImGui::Checkbox("Billboard", &billboardEnabled)) {
+	//	particle_.SetBillboardEnabled(billboardEnabled);
+	//}
 
-	// Fieldが有効かを変更
-	bool fieldEnabled = particle_.IsFieldEnabled();
-	// FieldのON/OFF
-	if (ImGui::Checkbox("Field", &fieldEnabled)) {
-		particle_.SetFieldEnabled(fieldEnabled);
-	}
+	//// Fieldが有効かを変更
+	//bool fieldEnabled = particle_.IsFieldEnabled();
+	//// FieldのON/OFF
+	//if (ImGui::Checkbox("Field", &fieldEnabled)) {
+	//	particle_.SetFieldEnabled(fieldEnabled);
+	//}
 
-	ImGui::Separator();
-	// パーティクルのUV,Lightingを編集
-	ImGui::Text("Particle UV&Lighting");
+	//ImGui::Separator();
+	//// パーティクルのUV,Lightingを編集
+	//ImGui::Text("Particle UV&Lighting");
 
-	// パーティクル全体の変換
-	Vector3 scale = particle_.GetScale();
-	Vector3 rotate = particle_.GetRotate();
-	Vector3 translate = particle_.GetTranslate();
+	//// パーティクル全体の変換
+	//Vector3 scale = particle_.GetScale();
+	//Vector3 rotate = particle_.GetRotate();
+	//Vector3 translate = particle_.GetTranslate();
 
-	if (ImGui::DragFloat3(
-		"Scale", &scale.x, 0.01f, 0.01f, 100.0f)) {
-		particle_.SetScale(scale);
-	}
+	//if (ImGui::DragFloat3(
+	//	"Scale", &scale.x, 0.01f, 0.01f, 100.0f)) {
+	//	particle_.SetScale(scale);
+	//}
 
-	if (ImGui::DragFloat3("Rotate", &rotate.x, 0.01f)) {
-		particle_.SetRotate(rotate);
-	}
+	//if (ImGui::DragFloat3("Rotate", &rotate.x, 0.01f)) {
+	//	particle_.SetRotate(rotate);
+	//}
 
-	if (ImGui::DragFloat3("Translate", &translate.x, 0.01f)) {
-		particle_.SetTranslate(translate);
-	}
+	//if (ImGui::DragFloat3("Translate", &translate.x, 0.01f)) {
+	//	particle_.SetTranslate(translate);
+	//}
 
-	// パーティクルの共通の色
-	Vector4 color = particle_.GetColor();
+	//// パーティクルの共通の色
+	//Vector4 color = particle_.GetColor();
 
-	if (ImGui::ColorEdit4(
-		"UV Color", &color.x, ImGuiColorEditFlags_Float)) {
-		particle_.SetColor(color);
-	}
+	//if (ImGui::ColorEdit4(
+	//	"UV Color", &color.x, ImGuiColorEditFlags_Float)) {
+	//	particle_.SetColor(color);
+	//}
 
-	// パーティクルの共通のUV
-	Transform uv = particle_.GetUVTransform();
-	bool uvChanged = false;
+	//// パーティクルの共通のUV
+	//Transform uv = particle_.GetUVTransform();
+	//bool uvChanged = false;
 
-	uvChanged |= ImGui::DragFloat2("UV Scale", &uv.scale.x, 0.01f, 0.01f, 10.0f);
-	uvChanged |= ImGui::DragFloat2("UV Translate", &uv.translate.x, 0.01f);
-	uvChanged |= ImGui::DragFloat("UV Rotate", &uv.rotate.z, 0.01f);
+	//uvChanged |= ImGui::DragFloat2("UV Scale", &uv.scale.x, 0.01f, 0.01f, 10.0f);
+	//uvChanged |= ImGui::DragFloat2("UV Translate", &uv.translate.x, 0.01f);
+	//uvChanged |= ImGui::DragFloat("UV Rotate", &uv.rotate.z, 0.01f);
 
-	if (uvChanged) {
-		particle_.SetUVTransform(uv);
-	}
+	//if (uvChanged) {
+	//	particle_.SetUVTransform(uv);
+	//}
 
 
 	ImGui::Separator();
@@ -286,5 +304,5 @@ void GameScene::Finalize() {
 	// 再生を止めてから波形データを解放
 	soundEntries_.clear();
 
-	particle_.ClearParticles();
+	//particle_.ClearParticles();
 }

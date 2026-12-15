@@ -10,6 +10,7 @@
 #include "ModelManager.h"
 #include "Camera.h"
 #include "DirectionalLight.h"
+#include "ModelPSO.h"
 #include "SpritePSO.h"
 #include "ParticlePSO.h"
 #include "Audio.h"
@@ -102,6 +103,7 @@ private:
 	Engine::DXCManager dxcManager_;				// HLSLシェーダーのコンパイル
 	Engine::TextureManager textureManager_;		// テクスチャの読み込みとGPUリソースの管理
 	Engine::ModelManager modelManager_;			// モデルの読み込み、生成と共有管理
+	Engine::ModelPSO modelPSO_;					// モデル描画用のパイプライン設定
 	Engine::SpritePSO spritePSO_;				// スプライト描画用のパイプライン設定
 	Engine::ParticlePSO particlePSO_;			// パーティクル描画用のパイプライン設定
 

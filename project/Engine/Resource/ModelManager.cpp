@@ -40,8 +40,7 @@ namespace Engine {
 	}
 
 	/*-------------------- 球モデルを作成 --------------------*/
-	Model* ModelManager::CreateSphereModel(const std::string& modelName, float radius,
-		uint32_t subdivision, const std::string& textureFilePath) {
+	Model* ModelManager::CreateSphereModel(const std::string& modelName, float radius, uint32_t subdivision, const std::string& textureFilePath) {
 		// キーを設定
 		const std::string key = "Primitive/Sphere/" + modelName;
 		// 既に生成済みなら共有する

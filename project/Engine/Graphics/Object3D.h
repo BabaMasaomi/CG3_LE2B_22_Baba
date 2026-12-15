@@ -13,12 +13,6 @@ namespace Engine {
 	class Model;
 	class Camera;
 
-	// Object3Dごとのライティング設定
-	struct ObjectLightingData {
-		int32_t lightingType;
-		float padding[3];
-	};
-
 	class Object3D {
 	public:
 		/*==================== メンバ関数とデストラクタの宣言 ====================*/
